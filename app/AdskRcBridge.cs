@@ -209,8 +209,13 @@ internal static unsafe class AdskRcBridge
                     "Install AutoCAD 2025-2027, ReCap, Autodesk Navisworks Freedom (free), or OpenScanTools, or set RAY2RCS_ADSK_DIR.");
 
             AddDllDirectory(chosen);
-            string sharedComponents = @"C:\Program Files\Common Files\Autodesk Shared\Components";
-            if (Directory.Exists(sharedComponents))
+            // Hosts that ship their own support libraries (e.g. OpenScanTools bundles xerces/tbb/AcGe next to the engine)
+            // must not also see the shared Autodesk folder, or an older engine can bind to a newer, incompatible support file.
+            bool hostIsSelfContained = File.Exists(Path.Combine(chosen, "xerces-ad-c_3.dll"));
+            string sharedComponents = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles),
+                "Autodesk Shared", "Components");
+            if (!hostIsSelfContained && Directory.Exists(sharedComponents))
             {
                 foreach (string yearDir in Directory.GetDirectories(sharedComponents))
                 {
