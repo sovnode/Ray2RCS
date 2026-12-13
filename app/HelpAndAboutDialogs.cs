@@ -648,10 +648,13 @@ public sealed class AboutDialog : Form
                 "sublicense, and/or sell copies of the Software, subject to the MIT License conditions.",
                 "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND.",
                 "",
-                "Third-Party Runtime Notice:",
-                "Ray2RCS does NOT bundle or redistribute proprietary Autodesk binaries. At runtime, it",
-                "dynamically binds to Autodesk Reality Computing libraries (AdskRc*.dll) already",
-                "installed on the user's computer by Autodesk software (such as AutoCAD or ReCap).",
+                "Third-Party & Engine Attribution Notice:",
+                "Newer Autodesk AutoCAD engine files (v25-v27) are NOT shared or bundled with Ray2RCS;",
+                "they are loaded dynamically from your own AutoCAD or ReCap installation on this PC.",
+                "Legacy v22 runtime files in engine\\legacy-openscantools\\ are sourced from the legacy",
+                "public open-source OpenScanTools repository (github.com/open-scan-crew/OpenScanTools,",
+                "GPL-3.0). Differences exist between Autodesk's latest release and those legacy files;",
+                "compatibility issues may exist and are untested/unknown.",
                 "Ray2RCS is an independent utility and is not affiliated with or endorsed by",
                 "Autodesk, Inc. or 3DMakerPro."
             ])

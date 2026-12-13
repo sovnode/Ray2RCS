@@ -12,13 +12,16 @@ REQUIREMENTS (Windows 10 or Windows 11, 64-bit)
 1. Microsoft .NET 10 Desktop Runtime (x64)
    Download ".NET Desktop Runtime 10.0 (x64)" from:
    https://dotnet.microsoft.com/download/dotnet/10.0
-2. Local Autodesk RCS Indexing Engine (AdskRcExport.dll, v25-v27) - Required ONLY for .rcs output
+2. Local Autodesk RCS Indexing Engine (AdskRcExport.dll) - Required ONLY for .rcs output
    (Open formats .e57, .ply, .pcd, .las, .pts, and .xyz export standalone without Autodesk software.)
-   Automatically found from a compatible installed copy of:
-   - Autodesk AutoCAD 2025, 2026, or 2027 (verified on AutoCAD 2027; or AutoCAD vertical toolsets)
-   - Autodesk ReCap / ReCap Pro (or a compatible folder set via RAY2RCS_ADSK_DIR)
-   (No proprietary Autodesk DLLs are bundled in this package. Legacy v22 engine copies such as
-   older OpenScanTools installations are not compatible with .rcs export.)
+   - Recommended: Automatically loaded from your own installed copy of Autodesk AutoCAD 2025-2027
+     (verified on AutoCAD 2027) or Autodesk ReCap. Newer AutoCAD engine files are NOT shared in
+     this package and must come from your own AutoCAD installation.
+   - Legacy fallback: Unmodified legacy v22 engine files sourced from the legacy open-source
+     OpenScanTools repository (https://github.com/open-scan-crew/OpenScanTools, GPL-3.0) are
+     included in engine\legacy-openscantools\ (see NOTICE.md). Version differences exist between
+     Autodesk's latest release and these legacy files; compatibility issues may exist and behavior
+     is untested/unknown.
 3. Microsoft Visual C++ 2015-2022 Redistributable (x64) - Required ONLY for .rcs output
    Installed automatically with AutoCAD / ReCap, or available from Microsoft.
 

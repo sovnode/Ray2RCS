@@ -191,6 +191,15 @@ internal static unsafe class AdskRcBridge
             catch { }
         }
 
+        // Fallback to legacy OpenScanTools v22 engine files included in engine\legacy-openscantools (unverified/compatibility may vary)
+        string legacyDir = Path.Combine(AppConfig.AppRootDir, "engine", "legacy-openscantools");
+        if (Directory.Exists(legacyDir) &&
+            File.Exists(Path.Combine(legacyDir, "AdskRcExport.dll")) &&
+            File.Exists(Path.Combine(legacyDir, "AdskRcCommon.dll")))
+        {
+            return legacyDir;
+        }
+
         return null;
     }
 

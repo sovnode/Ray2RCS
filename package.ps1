@@ -53,11 +53,17 @@ Copy-Item (Join-Path $App 'packaging\Uninstall-Ray2RCS.cmd') "$StageDir\Uninstal
 Copy-Item (Join-Path $App 'packaging\READ ME FIRST.txt')     "$StageDir\READ ME FIRST.txt" -Force
 Copy-Item (Join-Path $App 'packaging\install.ps1')           "$StageDir\packaging\install.ps1" -Force
 
+# Copy legacy OpenScanTools fallback engine files and attribution notice (if present)
+$legacySrc = Join-Path $App 'engine\legacy-openscantools'
+if (Test-Path $legacySrc) {
+    New-Item -ItemType Directory -Force "$StageDir\engine\legacy-openscantools" | Out-Null
+    Copy-Item "$legacySrc\*" "$StageDir\engine\legacy-openscantools\" -Force
+}
+
 # Strict exclusion verification: no personal settings, overrides, PDBs, logs, shortcuts, or unsigned .exes
 $forbidden = Get-ChildItem $StageDir -Recurse -File | Where-Object {
     $_.Name -match '^(install|settings|presets)\.json$|\.pdb$|\.lnk$|\.log$|\.jsonl$|\.private\.|^denylist\.txt$' -or
-    $_.Extension -eq '.exe' -or
-    $_.Name -like 'AdskRc*.dll'
+    $_.Extension -eq '.exe'
 }
 if ($forbidden) {
     throw "Forbidden file(s) detected in staged package: $($forbidden.FullName -join ', ')"

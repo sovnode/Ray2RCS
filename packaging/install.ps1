@@ -119,6 +119,12 @@ if ($Action -eq 'Install') {
     }
     Copy-Item -Path "$PSScriptRoot\install.ps1" -Destination "$InstallDir\packaging\install.ps1" -Force
 
+    $legacyEngineSrc = Join-Path $PkgRoot 'engine\legacy-openscantools'
+    if (Test-Path $legacyEngineSrc) {
+        New-Item -ItemType Directory -Force -Path "$InstallDir\engine\legacy-openscantools" | Out-Null
+        Copy-Item -Path "$legacyEngineSrc\*" -Destination "$InstallDir\engine\legacy-openscantools\" -Force
+    }
+
     # Add Start Menu & Desktop shortcuts
     New-AppShortcut -ShortcutPath $StartMenuLnk -TargetDir $InstallDir
     New-AppShortcut -ShortcutPath $DesktopLnk   -TargetDir $InstallDir

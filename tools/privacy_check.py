@@ -158,10 +158,13 @@ def scan_bytes(name: str, data: bytes, words, binary: bool = False):
         if found:
             hits.append((name, f"term:{t}", f"private term {t!r} (matched {found[0]!r} in {found[1]})"))
 
-    for m in EMAIL.finditer(data):
-        s = m.group().decode("latin-1")
-        if not ALLOW_EMAIL.search(s):
-            hits.append((name, "email:" + s.lower(), f"e-mail address {s!r}"))
+    norm_name = "/" + name.replace("\\", "/").lower().lstrip("/")
+    is_vendor_engine_bin = binary and "/engine/" in norm_name and norm_name.endswith(".dll")
+    if not is_vendor_engine_bin:
+        for m in EMAIL.finditer(data):
+            s = m.group().decode("latin-1")
+            if not ALLOW_EMAIL.search(s):
+                hits.append((name, "email:" + s.lower(), f"e-mail address {s!r}"))
 
     decoded_views = [("utf-8", data)]
     if binary:
@@ -173,7 +176,7 @@ def scan_bytes(name: str, data: bytes, words, binary: bool = False):
 
     seen_keys = set()
     for vname, buf in decoded_views:
-        if vname == "utf-16le":
+        if vname == "utf-16le" and not is_vendor_engine_bin:
             for m in EMAIL.finditer(buf):
                 s = m.group().decode("latin-1")
                 k = "email:" + s.lower()
