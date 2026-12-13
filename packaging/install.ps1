@@ -48,20 +48,13 @@ function Test-Prerequisites {
         Write-Host "            https://dotnet.microsoft.com/download/dotnet/10.0" -ForegroundColor Yellow
     }
 
-    # 2. Autodesk Reality Solutions SDK (AdskRcExport.dll)
+    # 2. Autodesk Reality Computing SDK (AdskRcExport.dll, v25-v27; required only for .rcs output)
     $adskDirs = @(
         $env:RAY2RCS_ADSK_DIR,
         "$env:ProgramFiles\Autodesk\AutoCAD 2027",
         "$env:ProgramFiles\Autodesk\AutoCAD 2026",
         "$env:ProgramFiles\Autodesk\AutoCAD 2025",
-        "$env:ProgramFiles\Autodesk\Autodesk ReCap",
-        "$env:ProgramFiles\Autodesk\Navisworks Freedom 2027",
-        "$env:ProgramFiles\Autodesk\Navisworks Freedom 2026",
-        "$env:ProgramFiles\Autodesk\Navisworks Freedom 2025",
-        "$env:ProgramFiles\Autodesk\Navisworks Manage 2027",
-        "$env:ProgramFiles\Autodesk\Navisworks Manage 2026",
-        "$env:ProgramFiles\Autodesk\Navisworks Manage 2025",
-        "$env:APPDATA\OpenScanTools"
+        "$env:ProgramFiles\Autodesk\Autodesk ReCap"
     ) | Where-Object { $_ }
 
     $foundAdsk = $null
@@ -76,9 +69,9 @@ function Test-Prerequisites {
     if ($foundAdsk) {
         Write-Host "  [OK] Autodesk RCS Engine found: $foundAdsk" -ForegroundColor Green
     } else {
-        Write-Host "  [NOTE] Autodesk RCS Engine (AdskRcExport.dll) was not found yet." -ForegroundColor Yellow
-        Write-Host "         To compile .rcs files on this PC, install AutoCAD 2025-2027, ReCap," -ForegroundColor Yellow
-        Write-Host "         Autodesk Navisworks Freedom (free viewer), or OpenScanTools." -ForegroundColor Yellow
+        Write-Host "  [NOTE] Autodesk RCS Engine (AdskRcExport.dll) was not found." -ForegroundColor Yellow
+        Write-Host "         Open formats (.e57, .ply, .pcd, .las, .pts, .xyz) work standalone." -ForegroundColor Yellow
+        Write-Host "         Writing .rcs files requires Autodesk AutoCAD 2025-2027 or ReCap." -ForegroundColor Yellow
     }
 
     # 3. Visual C++ x64 Runtime

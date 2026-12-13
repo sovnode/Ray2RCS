@@ -27,18 +27,18 @@ It includes both an interactive **Windows Desktop GUI** (with live top-down Plan
 
 Ray2RCS runs on **64-bit Windows 10 or Windows 11** and relies on three signed runtime components already present on most CAD workstations (no third-party NuGet packages are required):
 
-1. **Microsoft .NET 10 Desktop Runtime (x64)**
+1. **Microsoft .NET 10 Desktop Runtime (x64)** *(required for all features)*
    - Provides `C:\Program Files\dotnet\dotnet.exe` and Windows Forms UI support.
    - Download from Microsoft: <https://dotnet.microsoft.com/download/dotnet/10.0> *(select **.NET Desktop Runtime 10.0 x64**)*.
-2. **Autodesk Reality Solutions SDK (`AdskRcExport.dll` & `AdskRcCommon.dll`)**
-   - Ray2RCS links dynamically at runtime to the official Autodesk ReCap indexing engine installed on your PC (**no proprietary Autodesk DLLs are redistributed in this repository or release package**).
-   - Automatically discovered from any one of the following installed applications:
+   - **Standalone open-format use:** With `.NET 10` alone (no Autodesk software installed), you can preview, floor-level, wall-square, rotate, crop, merge RGB + surface normals, and export to **`.e57`**, **`.ply`**, **`.pcd`**, **`.las`**, **`.pts`**, or **`.xyz`** via **Save As...**.
+2. **Autodesk Reality Computing SDK (`AdskRcExport.dll` & `AdskRcCommon.dll`)** *(required **only** for `.rcs` output)*
+   - Ray2RCS links dynamically at runtime to the official Autodesk Reality Computing indexing engine installed on your PC (**no proprietary Autodesk DLLs are redistributed in this repository or release package**).
+   - Automatically discovered from a modern Autodesk installation (v25–v27 engine; verified on **Autodesk AutoCAD 2027**):
      - **Autodesk AutoCAD 2025, 2026, or 2027** (or vertical toolsets such as AutoCAD Architecture, MEP, Plant 3D, Civil 3D)
-     - **Autodesk ReCap / ReCap Pro**
-     - **Autodesk Navisworks Manage / Simulate / Freedom (2025–2027)** *(Navisworks Freedom is a free Autodesk viewer download that includes the `AdskRc*` engine)*
-     - **OpenScanTools** *(free open-source scanner utility at `%APPDATA%\OpenScanTools`, or set `RAY2RCS_ADSK_DIR` to any folder containing `AdskRcExport.dll`)*
-3. **Microsoft Visual C++ 2015–2022 Redistributable (x64)**
-   - Provides `msvcp140.dll` and `vcruntime140.dll` required by the native Autodesk C++ SDK (installed automatically by AutoCAD / Navisworks, or available from Microsoft).
+     - **Autodesk ReCap / ReCap Pro** (or another compatible v25–v27 Autodesk product folder via `RAY2RCS_ADSK_DIR`)
+   - *Note:* Older legacy v22 engine bundles (such as legacy OpenScanTools builds) are not compatible with `.rcs` writing. On computers without a compatible Autodesk installation, use **Save As...** to export open-standard `.e57`, `.ply`, `.pcd`, `.las`, `.pts`, or `.xyz` clouds instead.
+3. **Microsoft Visual C++ 2015–2022 Redistributable (x64)** *(required **only** for `.rcs` output)*
+   - Provides `msvcp140.dll` and `vcruntime140.dll` required by the native Autodesk C++ SDK (installed automatically with AutoCAD / ReCap, or available from Microsoft).
 
 > **Tip:** Open **Help -> About Ray2RCS...** inside the app (or run `Ray2RCS.cmd --check-deps`) at any time to see live green/amber diagnostic checks for every dependency on your computer.
 
@@ -143,4 +143,4 @@ powershell -ExecutionPolicy Bypass -File .\package.ps1
 ## License & Third-Party Notices
 
 - **Ray2RCS** is licensed under the [MIT License](LICENSE).
-- **Non-Redistribution Notice:** Ray2RCS does **not** bundle, copy, or redistribute any proprietary Autodesk binaries (`AdskRc*.dll`, `xerces-ad-c_3.dll`, etc.). Runtime `.rcs` compilation is performed dynamically via your own licensed or free Autodesk software installation on the host machine. AutoCAD, ReCap, and Navisworks are registered trademarks of Autodesk, Inc. 3DMakerPro Eagle and Ray Studio are trademarks of 3DMakerPro.
+- **Non-Redistribution Notice:** Ray2RCS does **not** bundle, copy, or redistribute any proprietary Autodesk binaries (`AdskRc*.dll`, `xerces-ad-c_3.dll`, etc.). Runtime `.rcs` compilation is performed dynamically via your own Autodesk software installation on the host machine. AutoCAD and ReCap are registered trademarks of Autodesk, Inc. 3DMakerPro Eagle and Ray Studio are trademarks of 3DMakerPro.

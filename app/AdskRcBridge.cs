@@ -205,8 +205,9 @@ internal static unsafe class AdskRcBridge
             string? chosen = FindAdskDirectory();
             if (chosen == null)
                 throw new DirectoryNotFoundException(
-                    "Could not locate Autodesk Reality Solutions SDK DLLs (AdskRcExport.dll / AdskRcCommon.dll). " +
-                    "Install AutoCAD 2025-2027, ReCap, Autodesk Navisworks Freedom (free), or OpenScanTools, or set RAY2RCS_ADSK_DIR.");
+                    "Could not locate Autodesk Reality Computing SDK DLLs (AdskRcExport.dll / AdskRcCommon.dll). " +
+                    "Install Autodesk AutoCAD 2025-2027 or ReCap (or set RAY2RCS_ADSK_DIR) to write .rcs files, " +
+                    "or use Save As to export standalone open formats (.e57, .ply, .pcd, .las, .pts, .xyz).");
 
             AddDllDirectory(chosen);
             // Hosts that ship their own support libraries (e.g. OpenScanTools bundles xerces/tbb/AcGe next to the engine)

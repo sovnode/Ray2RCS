@@ -214,7 +214,7 @@ internal static class Program
         else if (adskDir != null)
             Console.WriteLine($"[ERROR] Autodesk RCS Engine found at '{adskDir}' but failed to load: {loadMsg}");
         else
-            Console.WriteLine("[MISSING] Autodesk RCS Engine : AdskRcExport.dll not found (install AutoCAD 2025-2027, ReCap, Navisworks Freedom, or OpenScanTools)");
+            Console.WriteLine("[MISSING] Autodesk RCS Engine : AdskRcExport.dll not found (install AutoCAD 2025-2027 or ReCap for .rcs; open formats work standalone)");
 
         bool allGood = hasVc && loadedOk;
         Console.WriteLine(new string('-', 60));

@@ -12,16 +12,15 @@ REQUIREMENTS (Windows 10 or Windows 11, 64-bit)
 1. Microsoft .NET 10 Desktop Runtime (x64)
    Download ".NET Desktop Runtime 10.0 (x64)" from:
    https://dotnet.microsoft.com/download/dotnet/10.0
-2. Local Autodesk RCS Indexing Engine (AdskRcExport.dll) - Required ONLY for .rcs output
-   (Open formats .e57, .ply, .pcd, .las, .pts, and .xyz export standalone without Autodesk DLLs.)
-   Automatically found from any installed copy of:
-   - Autodesk AutoCAD 2025, 2026, or 2027 (or AutoCAD Architecture / MEP / Plant 3D / Civil 3D)
-   - Autodesk ReCap / ReCap Pro
-   - Autodesk Navisworks Manage / Simulate / Freedom 2025-2027 (Navisworks Freedom is free)
-   - OpenScanTools (%APPDATA%\OpenScanTools)
-   (No proprietary Autodesk DLLs are bundled in this package.)
-3. Microsoft Visual C++ 2015-2022 Redistributable (x64)
-   Installed automatically with AutoCAD / Navisworks, or from Microsoft.
+2. Local Autodesk RCS Indexing Engine (AdskRcExport.dll, v25-v27) - Required ONLY for .rcs output
+   (Open formats .e57, .ply, .pcd, .las, .pts, and .xyz export standalone without Autodesk software.)
+   Automatically found from a compatible installed copy of:
+   - Autodesk AutoCAD 2025, 2026, or 2027 (verified on AutoCAD 2027; or AutoCAD vertical toolsets)
+   - Autodesk ReCap / ReCap Pro (or a compatible folder set via RAY2RCS_ADSK_DIR)
+   (No proprietary Autodesk DLLs are bundled in this package. Legacy v22 engine copies such as
+   older OpenScanTools installations are not compatible with .rcs export.)
+3. Microsoft Visual C++ 2015-2022 Redistributable (x64) - Required ONLY for .rcs output
+   Installed automatically with AutoCAD / ReCap, or available from Microsoft.
 
 No Administrator rights are needed to install Ray2RCS; it installs for your Windows account only.
 
