@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $AppName      = 'Ray2RCS'
-$AppVersion   = '1.1.0'
+$AppVersion   = '1.2.0'
 $Publisher    = 'Ray2RCS Contributors'
 $PkgRoot      = Split-Path -Parent $PSScriptRoot
 $InstallDir   = Join-Path $env:LOCALAPPDATA "Programs\$AppName"
@@ -48,7 +48,9 @@ function Test-Prerequisites {
         Write-Host "            https://dotnet.microsoft.com/download/dotnet/10.0" -ForegroundColor Yellow
     }
 
-    # 2. Autodesk Reality Computing SDK (AdskRcExport.dll, v25-v27; required only for .rcs output)
+    Write-Host "  [OK] Built-in Pure-C# .RCS Engine included (standalone, no Autodesk install required)." -ForegroundColor Green
+
+    # 2. Optional Autodesk Reality Computing SDK (AdskRcExport.dll, v25-v27)
     $adskDirs = @(
         $env:RAY2RCS_ADSK_DIR,
         "$env:ProgramFiles\Autodesk\AutoCAD 2027",
@@ -67,18 +69,16 @@ function Test-Prerequisites {
     }
 
     if ($foundAdsk) {
-        Write-Host "  [OK] Autodesk RCS Engine found: $foundAdsk" -ForegroundColor Green
+        Write-Host "  [OK] Optional Autodesk RCS Host found: $foundAdsk" -ForegroundColor Green
     } else {
-        Write-Host "  [NOTE] Autodesk RCS Engine (AdskRcExport.dll) was not found." -ForegroundColor Yellow
-        Write-Host "         Open formats (.e57, .ply, .pcd, .las, .pts, .xyz) work standalone." -ForegroundColor Yellow
-        Write-Host "         Writing .rcs files requires Autodesk AutoCAD 2025-2027 or ReCap." -ForegroundColor Yellow
+        Write-Host "  [OPTIONAL] Local Autodesk SDK not found (built-in pure-C# .rcs engine will be used)." -ForegroundColor Gray
     }
 
-    # 3. Visual C++ x64 Runtime
+    # 3. Optional Visual C++ x64 Runtime (only needed if using optional Autodesk SDK)
     if (Test-Path "$env:SystemRoot\System32\msvcp140.dll") {
-        Write-Host "  [OK] Microsoft Visual C++ x64 Runtime (msvcp140.dll) found." -ForegroundColor Green
+        Write-Host "  [OK] Optional Microsoft Visual C++ x64 Runtime (msvcp140.dll) found." -ForegroundColor Green
     } else {
-        Write-Host "  [MISSING] Microsoft Visual C++ 2015-2022 Redistributable (x64) not detected." -ForegroundColor Yellow
+        Write-Host "  [OPTIONAL] Visual C++ x64 Runtime not detected (not needed for built-in .rcs engine)." -ForegroundColor Gray
     }
     Write-Host ""
 }
@@ -118,12 +118,6 @@ if ($Action -eq 'Install') {
         }
     }
     Copy-Item -Path "$PSScriptRoot\install.ps1" -Destination "$InstallDir\packaging\install.ps1" -Force
-
-    $legacyEngineSrc = Join-Path $PkgRoot 'engine\legacy-openscantools'
-    if (Test-Path $legacyEngineSrc) {
-        New-Item -ItemType Directory -Force -Path "$InstallDir\engine\legacy-openscantools" | Out-Null
-        Copy-Item -Path "$legacyEngineSrc\*" -Destination "$InstallDir\engine\legacy-openscantools\" -Force
-    }
 
     # Add Start Menu & Desktop shortcuts
     New-AppShortcut -ShortcutPath $StartMenuLnk -TargetDir $InstallDir

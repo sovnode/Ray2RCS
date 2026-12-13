@@ -70,6 +70,7 @@ public sealed class MainForm : Form
     // Sidebar controls
     private readonly ComboBox _cmbUnits = new();
     private readonly ComboBox _cmbOrigin = new();
+    private readonly ComboBox _cmbEngine = new();
     private readonly CheckBox _chkLevel = new();
     private readonly CheckBox _chkSquare = new();
     private readonly CheckBox _chkNormals = new();
@@ -394,8 +395,21 @@ public sealed class MainForm : Form
             "Raw Unshifted XY (Floor Z = 0)"
         ]);
         _cmbOrigin.SelectedIndex = 0;
-        _cmbOrigin.Margin = new Padding(0, 2, 0, 10);
+        _cmbOrigin.Margin = new Padding(0, 2, 0, 8);
         _sidebarStack.Controls.Add(_cmbOrigin);
+
+        _sidebarStack.Controls.Add(MakeMutedCaption(".RCS Conversion Engine:"));
+        _cmbEngine.DropDownStyle = ComboBoxStyle.DropDownList;
+        _cmbEngine.Width = w;
+        _cmbEngine.Items.AddRange(
+        [
+            "Auto (Autodesk SDK if found, else Built-in)",
+            "Built-in Open-Source Engine (Standalone C#)",
+            "Autodesk SDK (Requires AutoCAD / ReCap)"
+        ]);
+        _cmbEngine.SelectedIndex = 0;
+        _cmbEngine.Margin = new Padding(0, 2, 0, 10);
+        _sidebarStack.Controls.Add(_cmbEngine);
 
         _sidebarStack.Controls.Add(MakeSectionHeader("ALIGNMENT & SURFACE NORMALS", w));
 
@@ -537,7 +551,7 @@ public sealed class MainForm : Form
             tb.ForeColor = t.TextPrimary;
         }
 
-        foreach (ComboBox cb in new[] { _cmbUnits, _cmbOrigin })
+        foreach (ComboBox cb in new[] { _cmbUnits, _cmbOrigin, _cmbEngine })
         {
             cb.BackColor = t.InputBg;
             cb.ForeColor = t.TextPrimary;
@@ -1307,6 +1321,7 @@ public sealed class MainForm : Form
     {
         string unitName = _cmbUnits.SelectedIndex switch { 1 => "feet", 2 => "meters", _ => "inches" };
         string originMode = _cmbOrigin.SelectedIndex switch { 1 => "walk-start", 2 => "raw", _ => "lower-left" };
+        string engineMode = _cmbEngine.SelectedIndex switch { 1 => "builtin", 2 => "adsk", _ => "auto" };
 
         return new ConvertOptions
         {
@@ -1319,6 +1334,7 @@ public sealed class MainForm : Form
             ExtraRotationDeg = (double)_numExtraRot.Value,
             IncludeNormals = _chkNormals.Checked,
             OriginMode = originMode,
+            RcsEngine = engineMode,
             HasCrop = _isCropped,
             CropInOutputUnits = false,
             CropMinX = _cropMinX, CropMaxX = _cropMaxX,
@@ -1351,6 +1367,8 @@ public sealed class MainForm : Form
             $"--square {(o.AutoSquareWalls ? 1 : 0)}",
             $"--normals {(o.IncludeNormals ? 1 : 0)}"
         };
+        if (!string.Equals(o.RcsEngine, "auto", StringComparison.OrdinalIgnoreCase))
+            parts.Add($"--engine {o.RcsEngine}");
         if (Math.Abs(o.ExtraRotationDeg) > 1e-4)
             parts.Add(string.Create(CultureInfo.InvariantCulture, $"--extra-rot {o.ExtraRotationDeg:F2}"));
         if (o.HasCrop)
@@ -1419,6 +1437,7 @@ public sealed class MainForm : Form
             MessageBox.Show(this,
                 $"{fmtLabel} export succeeded.\n\n" +
                 $"Output: {res.OutputRcs}\n" +
+                $"Engine: {res.SdkDllDir}\n" +
                 $"Size: {mb:F1} MB\n" +
                 $"Points Exported: {res.ExportedPoints:N0} (Verified: {res.VerifiedPoints:N0})\n" +
                 $"Units: {res.Units} (Floor Z = 0, Origin: {res.OriginMode})\n" +

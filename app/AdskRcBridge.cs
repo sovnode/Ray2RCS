@@ -144,8 +144,6 @@ internal static unsafe class AdskRcBridge
             candidates.Add(envDir!);
 
         string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
         candidates.AddRange(
         [
@@ -158,10 +156,7 @@ internal static unsafe class AdskRcBridge
             Path.Combine(pf, "Autodesk", "Navisworks Freedom 2025"),
             Path.Combine(pf, "Autodesk", "Navisworks Manage 2027"),
             Path.Combine(pf, "Autodesk", "Navisworks Manage 2026"),
-            Path.Combine(pf, "Autodesk", "Navisworks Manage 2025"),
-            Path.Combine(pf, "OpenScanTools"),
-            Path.Combine(appData, "OpenScanTools"),
-            Path.Combine(localApp, "Programs", "OpenScanTools")
+            Path.Combine(pf, "Autodesk", "Navisworks Manage 2025")
         ]);
 
         foreach (string d in candidates)
@@ -191,16 +186,20 @@ internal static unsafe class AdskRcBridge
             catch { }
         }
 
-        // Fallback to legacy OpenScanTools v22 engine files included in engine\legacy-openscantools (unverified/compatibility may vary)
-        string legacyDir = Path.Combine(AppConfig.AppRootDir, "engine", "legacy-openscantools");
-        if (Directory.Exists(legacyDir) &&
-            File.Exists(Path.Combine(legacyDir, "AdskRcExport.dll")) &&
-            File.Exists(Path.Combine(legacyDir, "AdskRcCommon.dll")))
-        {
-            return legacyDir;
-        }
-
         return null;
+    }
+
+    public static bool TryEnsureLoaded()
+    {
+        try
+        {
+            EnsureLoaded();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     public static void EnsureLoaded()
@@ -215,12 +214,11 @@ internal static unsafe class AdskRcBridge
             if (chosen == null)
                 throw new DirectoryNotFoundException(
                     "Could not locate Autodesk Reality Computing SDK DLLs (AdskRcExport.dll / AdskRcCommon.dll). " +
-                    "Install Autodesk AutoCAD 2025-2027 or ReCap (or set RAY2RCS_ADSK_DIR) to write .rcs files, " +
-                    "or use Save As to export standalone open formats (.e57, .ply, .pcd, .las, .pts, .xyz).");
+                    "Use the built-in pure-C# .rcs engine (--engine builtin) to convert standalone without AutoCAD, " +
+                    "or install Autodesk AutoCAD 2025-2027 / ReCap.");
 
             AddDllDirectory(chosen);
-            // Hosts that ship their own support libraries (e.g. OpenScanTools bundles xerces/tbb/AcGe next to the engine)
-            // must not also see the shared Autodesk folder, or an older engine can bind to a newer, incompatible support file.
+            // Only add the shared Autodesk Components directory when the chosen host does not bundle its own support libraries.
             bool hostIsSelfContained = File.Exists(Path.Combine(chosen, "xerces-ad-c_3.dll"));
             string sharedComponents = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonProgramFiles),
@@ -320,14 +318,16 @@ internal static unsafe class AdskRcBridge
         var info = new RcsVerificationInfo();
         if (!File.Exists(rcsPath)) return info;
 
-        Span<byte> hdr = stackalloc byte[272];
+        Span<byte> hdr = stackalloc byte[0x200];
+        long fileLen;
         using (var fs = new FileStream(rcsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            if (fs.Length < 256) return info;
+            fileLen = fs.Length;
+            if (fileLen < 0x1812D) return info;
             fs.ReadExactly(hdr);
         }
 
-        // ADOCT v3.2 binary header layout (verified against ReCap / OpenScanTools .rcs files):
+        // ADOCT v3.2 binary header layout (verified against AutoCAD 2027 / ReCap .rcs files):
         // +0x00..0x04: "ADOCT"
         // +0x08: uint32 major (3), +0x0C: uint32 minor (2)
         // +0x10..0x27: double translation[3]
@@ -335,8 +335,24 @@ internal static unsafe class AdskRcBridge
         // +0xB8..0xCF: double localMax[3]
         // +0xD8: ulong pointCount
         // +0xE0: byte hasRgb, +0xE1: byte hasNormals, +0xE2: byte hasIntensity
+        // +0x129: uint32 sectionCount, followed by 24-byte (kind, offset, size) entries
         if (hdr[0] != (byte)'A' || hdr[1] != (byte)'D' || hdr[2] != (byte)'O' || hdr[3] != (byte)'C' || hdr[4] != (byte)'T')
             return info;
+
+        uint secCount = BitConverter.ToUInt32(hdr[0x129..0x12D]);
+        if (secCount == 0 || secCount > 8) return info;
+        bool hasLeaves = false, hasPoints = false;
+        for (int s = 0; s < secCount; s++)
+        {
+            int at = 0x12D + s * 24;
+            ulong kind = BitConverter.ToUInt64(hdr[at..(at + 8)]);
+            ulong off = BitConverter.ToUInt64(hdr[(at + 8)..(at + 16)]);
+            ulong sz = BitConverter.ToUInt64(hdr[(at + 16)..(at + 24)]);
+            if (off + sz > (ulong)fileLen) return info;
+            if (kind == 2) hasLeaves = true;
+            if (kind == 1) hasPoints = true;
+        }
+        if (!hasLeaves || !hasPoints) return info;
 
         uint major = BitConverter.ToUInt32(hdr[0x08..0x0C]);
         uint minor = BitConverter.ToUInt32(hdr[0x0C..0x10]);

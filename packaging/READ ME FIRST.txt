@@ -1,29 +1,24 @@
-Ray2RCS 1.1.0 - Portable Installer & Quick Start
+Ray2RCS 1.2.0 - Portable Installer & Quick Start
 ================================================
 
 Converts 3DMakerPro Eagle / Ray Studio LiDAR scan folders (.ply, .pcd, .las) directly
 into floor-leveled, wall-squared, inch-scaled AutoCAD .rcs point cloud files in one step.
 
-Includes both a Windows desktop GUI (with Dark & Light display modes, interactive top/side
-cropping, and a full beginner's Help Guide) and a command-line tool for batch scripting.
+Includes a built-in pure-C# open-source .rcs spatial octree engine (no AutoCAD or ReCap
+required), a Windows desktop GUI (with Dark & Light display modes, interactive top/side
+cropping, and a full beginner's Help Guide), and a command-line tool for batch scripting.
 
 REQUIREMENTS (Windows 10 or Windows 11, 64-bit)
 -----------------------------------------------
-1. Microsoft .NET 10 Desktop Runtime (x64)
+1. Microsoft .NET 10 Desktop Runtime (x64) - ONLY required dependency
    Download ".NET Desktop Runtime 10.0 (x64)" from:
    https://dotnet.microsoft.com/download/dotnet/10.0
-2. Local Autodesk RCS Indexing Engine (AdskRcExport.dll) - Required ONLY for .rcs output
-   (Open formats .e57, .ply, .pcd, .las, .pts, and .xyz export standalone without Autodesk software.)
-   - Recommended: Automatically loaded from your own installed copy of Autodesk AutoCAD 2025-2027
-     (verified on AutoCAD 2027) or Autodesk ReCap. Newer AutoCAD engine files are NOT shared in
-     this package and must come from your own AutoCAD installation.
-   - Legacy fallback: Unmodified legacy v22 engine files sourced from the legacy open-source
-     OpenScanTools repository (https://github.com/open-scan-crew/OpenScanTools, GPL-3.0) are
-     included in engine\legacy-openscantools\ (see NOTICE.md). Version differences exist between
-     Autodesk's latest release and these legacy files; compatibility issues may exist and behavior
-     is untested/unknown.
-3. Microsoft Visual C++ 2015-2022 Redistributable (x64) - Required ONLY for .rcs output
-   Installed automatically with AutoCAD / ReCap, or available from Microsoft.
+   With .NET 10 alone, Ray2RCS exports native AutoCAD .rcs files as well as .e57, .ply,
+   .pcd, .las, .pts, and .xyz completely standalone.
+2. Local Autodesk AutoCAD 2025-2027 / ReCap (OPTIONAL)
+   Not required and not bundled. If installed on your PC, Ray2RCS can optionally use your
+   local Autodesk Reality Computing SDK in Auto or Autodesk SDK mode; otherwise Ray2RCS
+   uses its built-in pure-C# .rcs engine automatically.
 
 No Administrator rights are needed to install Ray2RCS; it installs for your Windows account only.
 
@@ -57,10 +52,11 @@ HOW TO USE
 3. Review the Top-Down Plan (XY) and Side Elevation (XZ/YZ) previews:
    - Drag the yellow crop handles (or adjust "Quick Roof / Ceiling Cut") to trim exterior noise or
      overhead rafters so walls are clear from above.
+   - Choose your preferred .RCS Conversion Engine (Auto or Built-in Open-Source Engine).
    - Use View -> Light / Dark Display Mode (or press Ctrl+T) to switch display modes.
    - Press F1 (or open the Help menu) for complete step-by-step guides on Ray Studio and AutoCAD.
-4. Click "Convert to AutoCAD .RCS" (or click "Save As..." first to export an aligned, cropped
-   cloud with merged RGB + surface normals in open .e57, .ply, .pcd, .las, .pts, or .xyz format).
+4. Click "Convert to AutoCAD .RCS" (or click "Save As..." first to export in .e57, .ply, .pcd,
+   .las, .pts, or .xyz format).
 5. In AutoCAD, run POINTCLOUDATTACH, choose your .rcs file, insert at 0,0,0 with Scale 1.0 and
    Rotation 0, and Zoom Extents.
 

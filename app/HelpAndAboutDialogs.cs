@@ -285,10 +285,10 @@ public sealed class HelpDialog : Form
         </p>
 
         <div class="callout">
-          <strong>Why Ray2RCS Exists:</strong> Previously, bringing a Ray Studio scan into AutoCAD required a three-program relay:
+          <strong>Why Ray2RCS Exists:</strong> Previously, bringing a Ray Studio scan into AutoCAD required a multi-program relay:
           processing in Ray Studio, manually leveling/rotating/cropping and exporting an intermediate <code>.e57</code> file in CloudCompare,
-          and converting <code>.e57</code> to <code>.rcs</code> in OpenScanTools or ReCap. Ray2RCS replaces the middle programs completely
-          and performs automatic floor leveling, wall squaring, interactive cropping, surface-normal rotation, and unit scaling in one step.
+          and indexing <code>.e57</code> to <code>.rcs</code> in Autodesk ReCap. Ray2RCS replaces the middle programs completely—performing
+          automatic floor leveling, wall squaring, interactive cropping, surface-normal rotation, unit scaling, and standalone pure-C# <code>.rcs</code> indexing in one step.
         </div>
 
         <h2>Quick Start (Desktop Window)</h2>
@@ -312,9 +312,8 @@ public sealed class HelpDialog : Form
           </li>
           <li>
             <strong>Choose Output Format (<code>.rcs</code> or Open Standards) &amp; Export:</strong> Confirm the output path (defaulting to
-            AutoCAD <code>.rcs</code>) or click <strong>Save As...</strong> to pick an open-standard point cloud format
-            (<code>.e57</code>, <code>.ply</code>, <code>.pcd</code>, <code>.las</code>, <code>.pts</code>, or <code>.xyz</code>) if you do not
-            have AutoCAD or ReCap installed and simply want a plumb, wall-squared, cropped cloud with RGB and surface normals merged into one file.
+            AutoCAD <code>.rcs</code>, powered by the built-in standalone pure-C# engine or an optional local Autodesk SDK) or click <strong>Save As...</strong> to pick an open-standard point cloud format
+            (<code>.e57</code>, <code>.ply</code>, <code>.pcd</code>, <code>.las</code>, <code>.pts</code>, or <code>.xyz</code>).
             Click the green export button to write and verify the output file.
           </li>
         </ol>
@@ -515,6 +514,7 @@ public sealed class HelpDialog : Form
           <tr><td><code>--out &lt;path.rcs&gt;</code></td><td>Auto beside scan</td><td>Destination AutoCAD <code>.rcs</code> file path.</td></tr>
           <tr><td><code>--units &lt;inches|feet|meters&gt;</code></td><td><code>inches</code></td><td>Output coordinate units (<code>39.37007874</code>, <code>3.2808399</code>, or <code>1.0</code> scale from raw meters).</td></tr>
           <tr><td><code>--origin &lt;lower-left|walk-start|raw&gt;</code></td><td><code>lower-left</code></td><td>Horizontal (X, Y) origin placement. Floor elevation remains at <code>Z = 0</code> when leveled.</td></tr>
+          <tr><td><code>--engine &lt;auto|builtin|adsk&gt;</code></td><td><code>auto</code></td><td>Select <code>.rcs</code> writer engine: <code>auto</code> (uses local Autodesk SDK if installed, else built-in C#), <code>builtin</code> (standalone pure-C#), or <code>adsk</code> (Autodesk SDK).</td></tr>
           <tr><td><code>--level &lt;1|0&gt;</code> / <code>--no-level</code></td><td><code>1</code></td><td>Enable or disable automatic floor-plane tilt removal and <code>Z = 0</code> floor zeroing.</td></tr>
           <tr><td><code>--square &lt;1|0&gt;</code> / <code>--no-square</code></td><td><code>1</code></td><td>Enable or disable automatic histogram-peakiness wall squaring to X and Y axes.</td></tr>
           <tr><td><code>--normals &lt;1|0&gt;</code> / <code>--no-normals</code></td><td><code>1</code></td><td>Include and rotate 3D surface normals (prefers <code>color_normals_result.ply</code> when given a folder).</td></tr>
@@ -590,14 +590,13 @@ public sealed class AboutDialog : Form
 
         // Live dependency probe
         string sdkStatus;
-        try
+        if (AdskRcBridge.TryEnsureLoaded())
         {
-            AdskRcBridge.EnsureLoaded();
             sdkStatus = $"Detected & Loaded ({AdskRcBridge.LoadedDllDir})";
         }
-        catch (Exception ex)
+        else
         {
-            sdkStatus = $"Not Found ({ex.Message})";
+            sdkStatus = "Not Installed (Optional - Built-in pure-C# .rcs engine active)";
         }
         bool vcPresent = File.Exists(Path.Combine(Environment.SystemDirectory, "msvcp140.dll"));
 
@@ -620,6 +619,11 @@ public sealed class AboutDialog : Form
                 $"Settings Folder:  {AppConfig.DataDir}",
                 "",
                 "Revision History:",
+                "  v1.2.0 (2026-12-13) - Added built-in standalone pure-C# ADOCT v3.2 spatial octree .rcs",
+                "                        conversion engine (out-of-core streaming, parallel leaf indexing,",
+                "                        RGB + surface normals, default light voxel thinning) so .rcs",
+                "                        conversion works without AutoCAD or ReCap. Kept optional dynamic",
+                "                        Autodesk SDK loader and removed legacy fallback binaries.",
                 "  v1.1.0 (2026-12-12) - Added Light and Dark display modes, open-standard Save As formats",
                 "                        (.e57, .ply, .pcd, .las, .pts, .xyz) with automatic RGB + surface",
                 "                        normal merging, Help menu with Ray Studio and AutoCAD beginner",
@@ -631,12 +635,12 @@ public sealed class AboutDialog : Form
                 "",
                 "=== LOCAL RUNTIME DEPENDENCIES ===",
                 $"1. .NET Desktop Runtime:  {RuntimeInformation.FrameworkDescription} (Active)",
-                $"2. Autodesk RCS Engine:   {sdkStatus} (Required only for .rcs; open formats .e57/.ply/.pcd/.las/.pts/.xyz run standalone)",
-                "   Compatible Engine Hosts (v25-v27 SDK; verified on AutoCAD 2027):",
+                "2. Built-in .RCS Engine:  Pure-C# ADOCT v3.2 Octree Writer (Active, Standalone - no Autodesk install needed)",
+                $"3. Autodesk RCS Engine:   {sdkStatus}",
+                "   Optional Compatible Native Hosts (v25-v27 SDK; verified on AutoCAD 2027):",
                 "     - Autodesk AutoCAD 2027 / 2026 / 2025 (and AutoCAD vertical toolsets)",
                 "     - Autodesk ReCap / ReCap Pro (or compatible folder via RAY2RCS_ADSK_DIR)",
-                "   Note: Open formats (.e57, .ply, .pcd, .las, .pts, .xyz) need no Autodesk host.",
-                $"3. Microsoft VC++ x64:    {(vcPresent ? "Detected (msvcp140.dll)" : "Missing - install Microsoft VC++ 2015-2022 x64 Redistributable")}",
+                $"4. Microsoft VC++ x64:    {(vcPresent ? "Detected (msvcp140.dll)" : "Not Found (optional, only needed for Autodesk SDK)")}",
                 "",
                 "=== LICENSING & THIRD-PARTY NOTICES ===",
                 $"{AppInfo.AppName} is open-source software released under the {AppInfo.LicenseName}.",
@@ -649,12 +653,9 @@ public sealed class AboutDialog : Form
                 "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND.",
                 "",
                 "Third-Party & Engine Attribution Notice:",
-                "Newer Autodesk AutoCAD engine files (v25-v27) are NOT shared or bundled with Ray2RCS;",
-                "they are loaded dynamically from your own AutoCAD or ReCap installation on this PC.",
-                "Legacy v22 runtime files in engine\\legacy-openscantools\\ are sourced from the legacy",
-                "public open-source OpenScanTools repository (github.com/open-scan-crew/OpenScanTools,",
-                "GPL-3.0). Differences exist between Autodesk's latest release and those legacy files;",
-                "compatibility issues may exist and are untested/unknown.",
+                "Ray2RCS ships only pure managed .NET 10 assemblies compiled from source under the MIT License.",
+                "Optional Autodesk AutoCAD / ReCap engine files (v25-v27) are never bundled or redistributed;",
+                "when present on this PC they are loaded dynamically from your own Autodesk installation.",
                 "Ray2RCS is an independent utility and is not affiliated with or endorsed by",
                 "Autodesk, Inc. or 3DMakerPro."
             ])

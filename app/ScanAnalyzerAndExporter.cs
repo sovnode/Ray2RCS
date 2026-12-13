@@ -50,6 +50,7 @@ public sealed class ConvertOptions
     public double ExtraRotationDeg { get; set; } = 0.0;
     public bool IncludeNormals { get; set; } = true;
     public string OriginMode { get; set; } = "lower-left"; // lower-left | walk-start | raw
+    public string RcsEngine { get; set; } = "auto"; // auto | builtin | adsk
     public bool HasCrop { get; set; }
     public bool CropInOutputUnits { get; set; }
     // CropMin/CropMax in aligned meters (after leveling + Z rotation, before origin shift)
@@ -494,8 +495,25 @@ public static class ScanMath
         string outPath = Path.GetFullPath(opt.OutputRcsPath);
         ExportFormat outFmt = OpenCloudWriters.ResolveFormat(outPath);
 
+        bool useBuiltInRcs = false;
         if (outFmt == ExportFormat.Rcs)
-            AdskRcBridge.EnsureLoaded();
+        {
+            string eng = (opt.RcsEngine ?? "auto").Trim().ToLowerInvariant();
+            if (eng is "builtin" or "built-in" or "native" or "csharp" or "standalone")
+            {
+                useBuiltInRcs = true;
+            }
+            else if (eng is "adsk" or "autodesk" or "sdk")
+            {
+                AdskRcBridge.EnsureLoaded();
+                useBuiltInRcs = false;
+            }
+            else
+            {
+                // Auto mode: prefer installed Autodesk AutoCAD/ReCap SDK if present; otherwise use built-in pure-C# engine
+                useBuiltInRcs = !AdskRcBridge.TryEnsureLoaded();
+            }
+        }
 
         ScanAnalysis ar = precomputedAnalysis ?? Analyze(opt.InputPath, opt.IncludeNormals, maxPreviewPoints: 0);
         // Ensure chosen file matches opt.IncludeNormals if precomputed analysis came from different toggle
@@ -625,7 +643,60 @@ public static class ScanMath
 
         RcsVerificationInfo ver;
 
-        if (outFmt == ExportFormat.Rcs)
+        if (outFmt == ExportFormat.Rcs && useBuiltInRcs)
+        {
+            using (var rcsWriter = new RcsOctreeWriter(
+                outPath, minOutUnits, maxOutUnits,
+                hasColor: true, hasNormals: useNormals, hasIntensity: useIntensity))
+            {
+                long streamed = 0;
+                int lastPct = -1;
+
+                for (long i = 0; i < reader.PointCount; i++)
+                {
+                    if ((i & 0x7FFFF) == 0) ct.ThrowIfCancellationRequested();
+                    if (!reader.ReadPoint(i, out RawPoint rp)) continue;
+
+                    double ax = m0 * rp.X + m1 * rp.Y + m2 * rp.Z;
+                    double ay = m3 * rp.X + m4 * rp.Y + m5 * rp.Z;
+                    double az = m6 * rp.X + m7 * rp.Y + m8 * rp.Z + dzAlign;
+
+                    if (hasCrop && (ax < cMinX || ax > cMaxX || ay < cMinY || ay > cMaxY || az < cMinZ || az > cMaxZ))
+                        continue;
+
+                    merger.ResolveRgb(in rp, primaryHasRgb, az, out byte cr, out byte cg, out byte cb);
+                    Vec3f nf = useNormals
+                        ? merger.ResolveAlignedNormal(in rp, primaryHasNormals, M, ax, ay, az)
+                        : default;
+
+                    double px = (ax + postShiftM.X) * scale;
+                    double py = (ay + postShiftM.Y) * scale;
+                    double pz = (az + postShiftM.Z) * scale;
+
+                    rcsWriter.WritePoint(px, py, pz, cr, cg, cb, nf.X, nf.Y, nf.Z, useIntensity ? rp.Intensity : (byte)0);
+                    streamed++;
+
+                    int pct = (int)(streamed * 100 / keptCount);
+                    if (pct != lastPct && (pct % 2 == 0 || pct == 100))
+                    {
+                        lastPct = pct;
+                        onProgress?.Invoke("Partitioning points into octree buckets", pct);
+                    }
+                }
+
+                onProgress?.Invoke("Building spatial octree (.rcs)", 0);
+                rcsWriter.Finish(onProgress, ct);
+            }
+
+            if (!File.Exists(outPath))
+                throw new IOException("Built-in RCS octree writer failed to create the output .rcs file.");
+
+            onProgress?.Invoke("Verifying output .rcs scan", 100);
+            ver = AdskRcBridge.VerifyRcsFile(outPath);
+            if (!ver.Verified)
+                throw new IOException("Failed verification on built-in .rcs output file.");
+        }
+        else if (outFmt == ExportFormat.Rcs)
         {
             string localTmp = Path.Combine(outDir, "_ray2rcs_tmp_" + Guid.NewGuid().ToString("N")[..8]);
             Directory.CreateDirectory(localTmp);
@@ -792,7 +863,9 @@ public static class ScanMath
             OutputFormat = outFmt.ToString().ToLowerInvariant(),
             SidecarJson = outPath + ".transform.json",
             OutputBytes = new FileInfo(outPath).Length,
-            SdkDllDir = outFmt == ExportFormat.Rcs ? AdskRcBridge.LoadedDllDir : "built-in open standard writer",
+            SdkDllDir = outFmt == ExportFormat.Rcs
+                ? (useBuiltInRcs ? "built-in pure-C# ADOCT v3.2 engine" : AdskRcBridge.LoadedDllDir)
+                : "built-in open standard writer",
             RgbMergedFromSibling = merger.HasMergedRgb,
             NormalsSource = normalsSource,
             Units = unitName,
