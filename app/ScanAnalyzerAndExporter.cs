@@ -88,7 +88,9 @@ public sealed class ConvertResult
     public string SdkDllDir { get; set; } = "";
     public bool RgbMergedFromSibling { get; set; }
     public string NormalsSource { get; set; } = "source";
-    public string Units { get; set; } = "inches";
+    public string Units { get; set; } = "meters";
+    public string FileUnits { get; set; } = "meters";
+    public string RequestedUnits { get; set; } = "inches";
     public double ScaleFromMeters { get; set; }
     public string OriginMode { get; set; } = "lower-left";
     public bool FloorLeveled { get; set; }
@@ -524,17 +526,26 @@ public static class ScanMath
         var merger = new VoxelAttributeMerger();
         merger.PrepareSources(disc, reader, opt.IncludeNormals, onProgress, ct);
 
-        double scale = opt.GetScaleFromMeters();
-        string unitName = opt.NormalizedUnitName();
+        double requestedScale = opt.GetScaleFromMeters();
+        string requestedUnitName = opt.NormalizedUnitName();
+
+        // Autodesk ADOCT v3.2 (.rcs) has no linear-unit field; AutoCAD always reads standalone .rcs
+        // coordinates as meters and applies INSUNITS scaling on attach (e.g., 39.37008x for INSUNITS=1).
+        // Write standard metric coordinates into .rcs for both engines unless an explicit --scale is passed.
+        bool rcsUsesNativeMeters = outFmt == ExportFormat.Rcs && !(opt.CustomScale is > 0);
+        double scale = rcsUsesNativeMeters ? 1.0 : requestedScale;
+        string unitName = rcsUsesNativeMeters
+            ? "meters"
+            : (opt.CustomScale is > 0 ? "custom" : requestedUnitName);
 
         double cMinX = opt.CropMinX, cMaxX = opt.CropMaxX;
         double cMinY = opt.CropMinY, cMaxY = opt.CropMaxY;
         double cMinZ = opt.CropMinZ, cMaxZ = opt.CropMaxZ;
         if (opt.HasCrop && opt.CropInOutputUnits)
         {
-            cMinX /= scale; cMaxX /= scale;
-            cMinY /= scale; cMaxY /= scale;
-            cMinZ /= scale; cMaxZ /= scale;
+            cMinX /= requestedScale; cMaxX /= requestedScale;
+            cMinY /= requestedScale; cMaxY /= requestedScale;
+            cMinZ /= requestedScale; cMaxZ /= requestedScale;
         }
         if (cMinX > cMaxX) (cMinX, cMaxX) = (cMaxX, cMinX);
         if (cMinY > cMaxY) (cMinY, cMaxY) = (cMaxY, cMinY);
@@ -869,6 +880,8 @@ public static class ScanMath
             RgbMergedFromSibling = merger.HasMergedRgb,
             NormalsSource = normalsSource,
             Units = unitName,
+            FileUnits = unitName,
+            RequestedUnits = requestedUnitName,
             ScaleFromMeters = scale,
             OriginMode = originMode,
             FloorLeveled = opt.AutoLevelFloor,

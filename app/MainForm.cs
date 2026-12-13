@@ -1440,7 +1440,7 @@ public sealed class MainForm : Form
                 $"Engine: {res.SdkDllDir}\n" +
                 $"Size: {mb:F1} MB\n" +
                 $"Points Exported: {res.ExportedPoints:N0} (Verified: {res.VerifiedPoints:N0})\n" +
-                $"Units: {res.Units} (Floor Z = 0, Origin: {res.OriginMode})\n" +
+                $"Units Recorded: {res.FileUnits}{(res.FileUnits != res.RequestedUnits ? $" (standard .rcs meters; AutoCAD auto-scales into {res.RequestedUnits} drawings)" : "")} (Floor Z = 0, Origin: {res.OriginMode})\n" +
                 $"Attributes: RGB={(res.VerifiedHasRgb ? "Yes" : "No")}, Surface Normals={(res.VerifiedHasNormals ? $"Yes ({res.NormalsSource})" : "No")}\n" +
                 $"Elapsed: {res.ElapsedSec:F1} s",
                 "Ray2RCS - Export Complete",

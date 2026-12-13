@@ -42,7 +42,7 @@ Ray2RCS runs on **64-bit Windows 10 or Windows 11** with **zero third-party NuGe
 
 ## Quick Installation (End Users)
 
-1. Download the latest **`Ray2RCS-1.2.0-win-x64.zip`** from the **Releases** page.
+1. Download the latest **`Ray2RCS-1.2.1-win-x64.zip`** from the **Releases** page.
 2. Right-click the downloaded `.zip` file -> **Properties** -> check **Unblock** (if shown) -> **OK**.
 3. Right-click the `.zip` file -> **Extract All...** into any temporary folder.
 4. Open the extracted folder and double-click **`Install-Ray2RCS.cmd`**.
@@ -78,6 +78,35 @@ You can also run Ray2RCS portably without installing: simply double-click **`Ray
    - **Rotation:** Uncheck *Specify on-screen* and set **`0`**.
 4. Click **OK** and run `ZOOM` -> `Extents` (`ZE`). Enable **3D Object Snap -> Point Cloud Node** (`F4`) to snap polylines and dimensions directly to LiDAR points, or select the cloud to use AutoCAD's contextual **Point Cloud -> Section Plane / Cropping / Color Stylization (RGB / Normals / Elevation)** tools.
    *(See **Help -> Using Point Clouds in AutoCAD** inside the app for complete AutoCAD tips.)*
+
+### AutoCAD Drawing Units (`INSUNITS`) Verification
+
+Standalone `.rcs` files (ADOCT v3.2) do not contain a linear-unit field: AutoCAD always interprets `.rcs` coordinates as **meters** and scales them automatically according to the host drawing's `INSUNITS` variable. Both the built-in pure-C# engine and the optional Autodesk SDK engine therefore write standard metric coordinates into `.rcs` files (matching Autodesk ReCap), while `--units` continues to control open-format exports (`.e57`, `.ply`, `.pcd`, `.las`, `.pts`, `.xyz`) and crop input units. The `.rcs.transform.json` sidecar always records both `file_units` (`"meters"`) and `requested_units`.
+
+Verified in **AutoCAD 2027** attaching a `1.0 m × 2.0 m × 3.0 m` test cloud at `(0, 0, 0)`, Scale `1.0`, Rotation `0`:
+
+| Engine | `--units` Requested | Recorded `file_units` | Drawing `INSUNITS` | AutoCAD Unit Factor | Attached World Extents (Min → Max) |
+|---|---|---|---|---|---|
+| `builtin` | `meters` | `meters` | `1` (Inches) | `39.37008` | `(0, 0, 0)` → `(39.3701, 78.7402, 118.1102)` |
+| `builtin` | `meters` | `meters` | `6` (Meters) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `builtin` | `meters` | `meters` | `0` (Unitless) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `builtin` | `feet` | `meters` | `1` (Inches) | `39.37008` | `(0, 0, 0)` → `(39.3701, 78.7402, 118.1102)` |
+| `builtin` | `feet` | `meters` | `6` (Meters) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `builtin` | `feet` | `meters` | `0` (Unitless) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `builtin` | `inches` | `meters` | `1` (Inches) | `39.37008` | `(0, 0, 0)` → `(39.3701, 78.7402, 118.1102)` |
+| `builtin` | `inches` | `meters` | `6` (Meters) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `builtin` | `inches` | `meters` | `0` (Unitless) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `adsk` | `meters` | `meters` | `1` (Inches) | `39.37008` | `(0, 0, 0)` → `(39.3701, 78.7402, 118.1102)` |
+| `adsk` | `meters` | `meters` | `6` (Meters) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `adsk` | `meters` | `meters` | `0` (Unitless) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `adsk` | `feet` | `meters` | `1` (Inches) | `39.37008` | `(0, 0, 0)` → `(39.3701, 78.7402, 118.1102)` |
+| `adsk` | `feet` | `meters` | `6` (Meters) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `adsk` | `feet` | `meters` | `0` (Unitless) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `adsk` | `inches` | `meters` | `1` (Inches) | `39.37008` | `(0, 0, 0)` → `(39.3701, 78.7402, 118.1102)` |
+| `adsk` | `inches` | `meters` | `6` (Meters) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+| `adsk` | `inches` | `meters` | `0` (Unitless) | `1.00000` | `(0, 0, 0)` → `(1.0000, 2.0000, 3.0000)` |
+
+> **Unitless (`INSUNITS = 0`) Note:** In a unitless drawing AutoCAD applies factor `1.0`, so the cloud attaches in meters. Set `INSUNITS` to `1` (Inches) before attaching, attach with Scale `39.37007874`, or pass an explicit `--scale` override if you intentionally want pre-scaled unitless coordinates.
 
 ---
 

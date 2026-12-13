@@ -21,7 +21,7 @@ internal sealed class LocalInstallOverride
 public static class AppInfo
 {
     public const string AppName = "Ray2RCS";
-    public const string Version = "1.2.0";
+    public const string Version = "1.2.1";
     public const string ReleaseDate = "2026-12-13";
     public const string LicenseName = "MIT License";
     public const string CopyrightNotice = "Copyright (c) 2026 Ray2RCS Contributors";

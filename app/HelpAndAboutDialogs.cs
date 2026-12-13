@@ -323,8 +323,8 @@ public sealed class HelpDialog : Form
           <tr><th>Setting</th><th>Default</th><th>What It Does</th></tr>
           <tr>
             <td><strong>Output Coordinate Units</strong></td>
-            <td>Inches (39.3701x)</td>
-            <td>Scales raw scanner meters into <strong>Inches</strong> (<code>39.37007874 in/m</code>), <strong>Feet</strong> (<code>3.2808399 ft/m</code>), or <strong>Meters</strong> (<code>1.0</code>). Inches is ideal for 1:1 unitless architectural and plant AutoCAD drawings.</td>
+            <td>Inches (display / open formats)</td>
+            <td>Controls preview readouts and direct coordinate scaling for open-standard exports (<code>.e57</code>, <code>.ply</code>, <code>.pcd</code>, <code>.las</code>, <code>.pts</code>, <code>.xyz</code>). Standalone <strong><code>.rcs</code></strong> files always store <strong>meters</strong> per Autodesk's ADOCT v3.2 specification so AutoCAD automatically scales them to match your drawing's <code>INSUNITS</code> (Inches, Feet, Millimeters, or Meters) at Scale <code>1.0</code>.</td>
           </tr>
           <tr>
             <td><strong>Horizontal (X, Y) Origin</strong></td>
@@ -444,13 +444,14 @@ public sealed class HelpDialog : Form
         </ol>
 
         <div class="card">
-          <h3>Important Note on AutoCAD Drawing Units (<code>INSUNITS</code>)</h3>
+          <h3>AutoCAD Drawing Units (<code>INSUNITS</code>) and True 1:1 Scaling</h3>
           <p>
-            AutoCAD handles point cloud scaling differently depending on your drawing's <code>INSUNITS</code> variable:
+            Autodesk's standalone <code>.rcs</code> format (ADOCT v3.2) has no linear-unit header field: AutoCAD always reads standalone <code>.rcs</code> coordinates as <strong>meters</strong> and applies your drawing's <code>INSUNITS</code> conversion automatically on attach. Ray2RCS therefore writes standard metric coordinates into every <code>.rcs</code> file (matching Autodesk ReCap's own <code>.rcs</code> output):
           </p>
           <ul>
-            <li><strong>Unitless 1:1 Inch Drawings (<code>INSUNITS = 0</code>):</strong> AutoCAD applies no automatic unit conversion. Exporting from Ray2RCS in <strong>Inches</strong> (the default) and attaching at <strong>Scale = 1.0</strong> places every dimension at exact 1:1 inches (e.g., a 30-foot column bay measures <code>360.0</code> drawing units).</li>
-            <li><strong>Explicit Inch Drawings (<code>INSUNITS = 1</code>):</strong> Because Autodesk's ReCap header assumes internal metric storage when auto-scaling into <code>INSUNITS = 1</code>, AutoCAD may pre-fill the Scale box or multiply by <code>39.3701</code>. Check a known wall or bay with <code>DIST</code> right after attaching: if it measures 39.37x too large, either set the attached Point Cloud entity's <strong>Scale</strong> property to <code>0.0254</code> in the Properties palette (<code>Ctrl+1</code>), set <code>INSUNITS</code> to <code>0</code> before attaching, or export in <strong>Meters</strong> from Ray2RCS.</li>
+            <li><strong>Inches Drawings (<code>INSUNITS = 1</code>):</strong> Attach at <code>0,0,0</code>, <strong>Scale = 1.0</strong>, Rotation = <code>0</code>. AutoCAD applies unit factor <code>39.37008</code> automatically so every dimension lands at exact 1:1 inches (e.g., <code>1.0 m</code> measures <code>39.3701"</code>).</li>
+            <li><strong>Feet / Millimeters / Meters Drawings (<code>INSUNITS = 2 / 4 / 6</code>):</strong> Attach at <strong>Scale = 1.0</strong>. AutoCAD converts automatically from meters to your drawing units.</li>
+            <li><strong>Unitless Drawings (<code>INSUNITS = 0</code>):</strong> AutoCAD applies unit factor <code>1.0</code> (no conversion), so the cloud attaches in meters. Either set <code>INSUNITS</code> to <code>1</code> (Inches) before attaching, attach at Scale <code>39.37007874</code>, or pass an explicit <code>--scale</code> factor in CLI mode.</li>
           </ul>
         </div>
 
@@ -619,6 +620,11 @@ public sealed class AboutDialog : Form
                 $"Settings Folder:  {AppConfig.DataDir}",
                 "",
                 "Revision History:",
+                "  v1.2.1 (2026-12-13) - Fixed AutoCAD INSUNITS double-scaling on .rcs exports: both built-in",
+                "                        and Autodesk SDK engines now always store standard metric .rcs",
+                "                        coordinates (matching Autodesk ReCap) so INSUNITS=1/2/4/6 drawings",
+                "                        attach at exact 1:1 scale, and sidecar JSON reports both file_units",
+                "                        and requested_units.",
                 "  v1.2.0 (2026-12-13) - Added built-in standalone pure-C# ADOCT v3.2 spatial octree .rcs",
                 "                        conversion engine (out-of-core streaming, parallel leaf indexing,",
                 "                        RGB + surface normals, default light voxel thinning) so .rcs",

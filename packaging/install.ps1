@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $AppName      = 'Ray2RCS'
-$AppVersion   = '1.2.0'
+$AppVersion   = '1.2.1'
 $Publisher    = 'Ray2RCS Contributors'
 $PkgRoot      = Split-Path -Parent $PSScriptRoot
 $InstallDir   = Join-Path $env:LOCALAPPDATA "Programs\$AppName"

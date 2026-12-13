@@ -1,4 +1,4 @@
-Ray2RCS 1.2.0 - Portable Installer & Quick Start
+Ray2RCS 1.2.1 - Portable Installer & Quick Start
 ================================================
 
 Converts 3DMakerPro Eagle / Ray Studio LiDAR scan folders (.ply, .pcd, .las) directly

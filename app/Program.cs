@@ -248,7 +248,7 @@ internal static class Program
             Options:
               -i, --input <path>                   Ray Studio scan folder or .ply / .pcd / .las file
               -o, --out, --output <file>           Destination .rcs (default) or open .e57/.ply/.pcd/.las/.pts/.xyz
-              --units <inches|feet|mm|meters>      Default: inches (39.37007874x for 1:1 inch CAD drawings)
+              --units <inches|feet|mm|meters>      Preview/open-format units (standalone .rcs always stores meters per Autodesk standard)
               --origin <lower-left|walk-start|raw> Default: lower-left (X>=0, Y>=0, Floor Z=0)
               --level <1|0> | --no-level           Default: 1 (levels floor plane normal to +Z, sets floor Z=0)
               --square <1|0> | --no-square         Default: 1 (rotates walls to align with X & Y axes)
