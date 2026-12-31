@@ -2,7 +2,7 @@
 
 All notable changes to Ray2RCS are documented in this file.
 
-## [Unreleased]
+## [1.2.2] - 2026-12-31
 ### Fixed
 - **Floor Leveling on Leaning Scans:** When a scan map leaned by a degree or two, a piece of the ceiling or a table top could be taken for the floor, which left the tilt in and put `Z = 0` meters away from the floor. The floor is now found from the flat area at each height, after walls and ceilings show which way is up, and under the walked path (`trj.txt`) when the scan folder has one. Ramps no longer tilt the cloud.
 ### Changed

@@ -42,7 +42,7 @@ Ray2RCS runs on **64-bit Windows 10 or Windows 11** with **zero third-party NuGe
 
 ## Quick Installation (End Users)
 
-1. Download the latest **`Ray2RCS-1.2.1-win-x64.zip`** from the **Releases** page.
+1. Download the latest **`Ray2RCS-1.2.2-win-x64.zip`** from the **Releases** page.
 2. Right-click the downloaded `.zip` file -> **Properties** -> check **Unblock** (if shown) -> **OK**.
 3. Right-click the `.zip` file -> **Extract All...** into any temporary folder.
 4. Open the extracted folder and double-click **`Install-Ray2RCS.cmd`**.
