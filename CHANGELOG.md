@@ -2,6 +2,14 @@
 
 All notable changes to Ray2RCS are documented in this file.
 
+## [Unreleased]
+### Fixed
+- **Floor Leveling on Leaning Scans:** When a scan map leaned by a degree or two, a piece of the ceiling or a table top could be taken for the floor, which left the tilt in and put `Z = 0` meters away from the floor. The floor is now found from the flat area at each height, after walls and ceilings show which way is up, and under the walked path (`trj.txt`) when the scan folder has one. Ramps no longer tilt the cloud.
+### Changed
+- When no floor is clear, the cloud keeps its own tilt and height, and the window, the command line, and the sidecar JSON (`floor_leveled`, `floor_note`) say so. `analyze` now also reports `floor_found`, `floor_note`, and `floor_area_m2`.
+### Added
+- `tools/test_floor.py`: checks the floor leveling on made-up rooms.
+
 ## [1.2.1] - 2026-12-13
 ### Fixed
 - **AutoCAD `INSUNITS` Double-Scaling on `.rcs` Exports:** Standalone Autodesk `.rcs` (ADOCT v3.2) files do not carry a linear-unit field; AutoCAD always interprets `.rcs` coordinates as meters and converts them automatically into the host drawing's `INSUNITS` (e.g., multiplying by `39.37008` in `INSUNITS = 1` inch drawings). Both the built-in pure-C# engine (`--engine builtin`) and the optional Autodesk SDK engine (`--engine adsk`) now always write standard metric coordinates into `.rcs` files unless an explicit `--scale` override is supplied, preventing 39.37x over-scaling in inch drawings.

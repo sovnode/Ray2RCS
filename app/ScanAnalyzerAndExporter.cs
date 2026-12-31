@@ -21,6 +21,9 @@ public sealed class ScanAnalysis
     public bool HasNormals { get; set; }
     public bool HasIntensity { get; set; }
 
+    public bool FloorFound { get; set; }
+    public string FloorNote { get; set; } = ""; // why no floor was found
+    public double FloorAreaM2 { get; set; }
     public double FloorTiltDeg { get; set; }
     public double ZFloorAfterLevelM { get; set; }
     public double[] LevelMatrix { get; set; } = Mat3.Identity();
@@ -94,6 +97,7 @@ public sealed class ConvertResult
     public double ScaleFromMeters { get; set; }
     public string OriginMode { get; set; } = "lower-left";
     public bool FloorLeveled { get; set; }
+    public string FloorNote { get; set; } = "";
     public double FloorTiltRemovedDeg { get; set; }
     public double ZFloorAfterLevelM { get; set; }
     public bool WallSquared { get; set; }
@@ -172,35 +176,6 @@ public static class ScanMath
             vx * vy * k,        1.0 - vx * vx * k, -vx,
            -vy,                 vx,                 1.0 - (vx * vx + vy * vy) * k
         ];
-    }
-
-    private static bool Solve3x3(double[,] a, double[] b, double[] x)
-    {
-        double[,] m = new double[3, 4];
-        for (int r = 0; r < 3; r++)
-        {
-            for (int c = 0; c < 3; c++) m[r, c] = a[r, c];
-            m[r, 3] = b[r];
-        }
-        for (int col = 0; col < 3; col++)
-        {
-            int piv = col;
-            for (int r = col + 1; r < 3; r++)
-                if (Math.Abs(m[r, col]) > Math.Abs(m[piv, col])) piv = r;
-            if (Math.Abs(m[piv, col]) < 1e-14) return false;
-            if (piv != col)
-                for (int c = col; c < 4; c++) (m[col, c], m[piv, c]) = (m[piv, c], m[col, c]);
-            double div = m[col, col];
-            for (int c = col; c < 4; c++) m[col, c] /= div;
-            for (int r = 0; r < 3; r++)
-            {
-                if (r == col) continue;
-                double f = m[r, col];
-                for (int c = col; c < 4; c++) m[r, c] -= f * m[col, c];
-            }
-        }
-        for (int i = 0; i < 3; i++) x[i] = m[i, 3];
-        return true;
     }
 
     public static double ComputeWallAngle(List<double> xs, List<double> ys)
@@ -310,94 +285,27 @@ public static class ScanMath
         res.RawMinM = rawMin;
         res.RawMaxM = rawMax;
 
-        // 1. Floor histogram (2 cm bins across P0.5..P99.5)
-        double[] zs = new double[samples.Count];
-        for (int i = 0; i < samples.Count; i++) zs[i] = samples[i].Z;
-        Array.Sort(zs);
-        double zLo = zs[(int)(zs.Length * 0.005)];
-        double zHi = zs[(int)(zs.Length * 0.995)];
-        if (zHi - zLo < 0.05) { zLo = zs[0]; zHi = zs[^1] + 0.05; }
-
-        int nBins = Math.Max(4, (int)Math.Ceiling((zHi - zLo) / 0.02) + 1);
-        int[] zHist = new int[nBins];
-        foreach (var s in samples)
+        // 1. Floor plane (see FloorFinder). Without a clear floor the cloud keeps its own tilt and height.
+        FloorPlane? floor = FloorFinder.Find(reader, disc.ReadWalkPath(), out string floorNote);
+        res.FloorNote = floorNote;
+        if (floor is FloorPlane found)
         {
-            int b = (int)((s.Z - zLo) / 0.02);
-            if ((uint)b < (uint)nBins) zHist[b]++;
-        }
-        int maxLowBin = Math.Max(1, nBins / 2);
-        int bestBin = 0;
-        for (int b = 1; b < maxLowBin; b++)
-            if (zHist[b] > zHist[bestBin]) bestBin = b;
-        double floor0 = zLo + bestBin * 0.02 + 0.01;
-        res.RawFloorZ0M = floor0;
-
-        // 2. Trimmed least-squares floor plane fit within +-6 cm
-        var floorPts = new List<Vec3d>(samples.Count / 4);
-        foreach (var s in samples)
-            if (Math.Abs(s.Z - floor0) < 0.06) floorPts.Add(new Vec3d(s.X, s.Y, s.Z));
-
-        if (floorPts.Count >= 30)
-        {
-            var cur = floorPts;
-            double a0 = 0, a1 = 0, a2 = floor0;
-            for (int iter = 0; iter < 4 && cur.Count >= 20; iter++)
-            {
-                double[,] ata = new double[3, 3];
-                double[] atb = new double[3];
-                double cx0 = cur[0].X, cy0 = cur[0].Y;
-                foreach (var p in cur)
-                {
-                    double dx = p.X - cx0, dy = p.Y - cy0;
-                    ata[0, 0] += dx * dx; ata[0, 1] += dx * dy; ata[0, 2] += dx;
-                    ata[1, 0] += dy * dx; ata[1, 1] += dy * dy; ata[1, 2] += dy;
-                    ata[2, 0] += dx;      ata[2, 1] += dy;      ata[2, 2] += 1.0;
-                    atb[0] += dx * p.Z;   atb[1] += dy * p.Z;   atb[2] += p.Z;
-                }
-                double[] sol = new double[3];
-                if (!Solve3x3(ata, atb, sol)) break;
-                a0 = sol[0];
-                a1 = sol[1];
-                a2 = sol[2] - a0 * cx0 - a1 * cy0;
-
-                double[] resids = new double[cur.Count];
-                double[] sortedR = new double[cur.Count];
-                for (int i = 0; i < cur.Count; i++)
-                {
-                    double r = Math.Abs(a0 * cur[i].X + a1 * cur[i].Y + a2 - cur[i].Z);
-                    resids[i] = r;
-                    sortedR[i] = r;
-                }
-                Array.Sort(sortedR);
-                double thresh = Math.Max(0.02, sortedR[(int)(sortedR.Length * 0.80)]);
-                var next = new List<Vec3d>(cur.Count);
-                for (int i = 0; i < cur.Count; i++)
-                    if (resids[i] <= thresh) next.Add(cur[i]);
-                if (next.Count < 20) break;
-                cur = next;
-            }
-            double nx = -a0, ny = -a1, nz = 1.0;
-            double nlen = Math.Sqrt(nx * nx + ny * ny + nz * nz);
-            res.FloorTiltDeg = Math.Acos(Math.Clamp(1.0 / nlen, -1.0, 1.0)) * 180.0 / Math.PI;
-            res.LevelMatrix = MakeLevelMatrix(nx, ny, nz);
+            res.FloorFound = true;
+            res.FloorAreaM2 = Math.Round(found.AreaM2, 1);
+            res.FloorTiltDeg = Math.Acos(Math.Clamp(found.Normal.Z, -1.0, 1.0)) * 180.0 / Math.PI;
+            res.LevelMatrix = MakeLevelMatrix(found.Normal.X, found.Normal.Y, found.Normal.Z);
+            res.ZFloorAfterLevelM = Mat3.Apply(res.LevelMatrix, found.Point.X, found.Point.Y, found.Point.Z).Z;
+            res.RawFloorZ0M = found.Point.Z;
         }
 
-        if (floorPts.Count > 0)
+        // 2. Level sampled points and find dominant wall angle. Without a floor, heights count from the lowest points.
+        double wallBase = 0.0;
+        if (!res.FloorFound)
         {
-            double[] fz = new double[floorPts.Count];
-            for (int i = 0; i < floorPts.Count; i++)
-                fz[i] = Mat3.Apply(res.LevelMatrix, floorPts[i].X, floorPts[i].Y, floorPts[i].Z).Z;
-            Array.Sort(fz);
-            double med = fz[fz.Length / 2];
-            var tight = fz.Where(v => Math.Abs(v - med) < 0.05).ToArray();
-            res.ZFloorAfterLevelM = tight.Length > 0 ? tight[tight.Length / 2] : med;
+            double[] zs = samples.ConvertAll(s => s.Z).ToArray();
+            Array.Sort(zs);
+            wallBase = zs[(int)(zs.Length * 0.005)];
         }
-        else
-        {
-            res.ZFloorAfterLevelM = floor0;
-        }
-
-        // 3. Level sampled points and find dominant wall angle
         var leveled = new Vec3d[samples.Count];
         var bandX = new List<double>(samples.Count / 2);
         var bandY = new List<double>(samples.Count / 2);
@@ -407,7 +315,7 @@ public static class ScanMath
             Vec3d lp = Mat3.Apply(res.LevelMatrix, samples[i].X, samples[i].Y, samples[i].Z);
             lp.Z -= res.ZFloorAfterLevelM;
             leveled[i] = lp;
-            if (lp.Z is > 2.2 and < 6.0)
+            if (lp.Z - wallBase is > 2.2 and < 6.0)
             {
                 bandX.Add(lp.X);
                 bandY.Add(lp.Y);
@@ -418,7 +326,7 @@ public static class ScanMath
             bandX.Clear(); bandY.Clear();
             foreach (var lp in leveled)
             {
-                if (lp.Z is > 0.8 and < 4.0) { bandX.Add(lp.X); bandY.Add(lp.Y); }
+                if (lp.Z - wallBase is > 0.8 and < 4.0) { bandX.Add(lp.X); bandY.Add(lp.Y); }
             }
         }
         if (bandX.Count < 1000)
@@ -884,7 +792,8 @@ public static class ScanMath
             RequestedUnits = requestedUnitName,
             ScaleFromMeters = scale,
             OriginMode = originMode,
-            FloorLeveled = opt.AutoLevelFloor,
+            FloorLeveled = opt.AutoLevelFloor && ar.FloorFound,
+            FloorNote = opt.AutoLevelFloor ? ar.FloorNote : "",
             FloorTiltRemovedDeg = opt.AutoLevelFloor ? Math.Round(ar.FloorTiltDeg, 4) : 0.0,
             ZFloorAfterLevelM = Math.Round(zFloor, 6),
             WallSquared = opt.AutoSquareWalls || opt.ExplicitWallAngleDeg.HasValue,

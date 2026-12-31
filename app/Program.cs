@@ -143,6 +143,7 @@ internal static class Program
                     File.WriteAllText(outJson, js);
                 }
                 Console.WriteLine(js);
+                WarnWithoutFloor(ar.FloorNote);
                 return 0;
             }
 
@@ -174,6 +175,7 @@ internal static class Program
             }
 
             Console.WriteLine(resJson);
+            WarnWithoutFloor(res.FloorNote);
             return 0;
         }
         catch (Exception ex)
@@ -181,6 +183,12 @@ internal static class Program
             Console.Error.WriteLine($"ERROR: {ex.Message}");
             return 1;
         }
+    }
+
+    private static void WarnWithoutFloor(string note)
+    {
+        if (note.Length > 0)
+            Console.Error.WriteLine($"WARNING: No clear floor ({note}). The cloud keeps its own tilt and height.");
     }
 
     private static int RunDependencyCheck()
@@ -250,7 +258,7 @@ internal static class Program
               -o, --out, --output <file>           Destination .rcs (default) or open .e57/.ply/.pcd/.las/.pts/.xyz
               --units <inches|feet|mm|meters>      Preview/open-format units (standalone .rcs always stores meters per Autodesk standard)
               --origin <lower-left|walk-start|raw> Default: lower-left (X>=0, Y>=0, Floor Z=0)
-              --level <1|0> | --no-level           Default: 1 (levels floor plane normal to +Z, sets floor Z=0)
+              --level <1|0> | --no-level           Default: 1 (levels floor plane normal to +Z, sets floor Z=0; warns if no floor is clear)
               --square <1|0> | --no-square         Default: 1 (rotates walls to align with X & Y axes)
               --normals <1|0> | --no-normals       Default: 1 (auto-picks color_normals_result.ply & rotates normals)
               --wall-angle <deg>                   Override auto-detected wall angle (degrees)

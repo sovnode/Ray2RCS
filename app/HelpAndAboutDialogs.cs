@@ -298,7 +298,7 @@ public sealed class HelpDialog : Form
             or click <strong>Browse Folder...</strong> (you can also pick an individual <code>.ply</code>, <code>.pcd</code>, or <code>.las</code> file via <strong>Browse File...</strong>).
           </li>
           <li>
-            <strong>Review Auto-Alignment:</strong> Within about half a second, Ray2RCS loads a 3D preview, measures and removes floor tilt so
+            <strong>Review Auto-Alignment:</strong> Within a second or two, Ray2RCS loads a 3D preview, measures and removes floor tilt so
             <strong>Floor Z = 0</strong>, and finds the building wall angle so walls line up parallel to the horizontal <strong>X</strong> and vertical <strong>Y</strong> axes.
           </li>
           <li>
@@ -334,7 +334,7 @@ public sealed class HelpDialog : Form
           <tr>
             <td><strong>Auto Floor-Level</strong></td>
             <td>Enabled</td>
-            <td>Finds the dominant lower floor layer via 2 cm elevation histogramming, runs 4-pass trimmed least-squares plane fitting to remove SLAM IMU tilt, aligns the floor normal to <code>+Z</code>, and sets finished floor height to <code>Z = 0</code>.</td>
+            <td>Works out which way is up from walls, ceilings, and other flat surfaces, then takes the height with the most flat area lying on it and little beneath it as the floor (so a ceiling or table top is not mistaken for it), aligns the floor normal to <code>+Z</code>, and sets finished floor height to <code>Z = 0</code>. In a Ray Studio scan folder, the floor under the walked path (<code>trj.txt</code>) is used. Ramps do not tilt the cloud. If no floor is clear, Ray2RCS says so and leaves the cloud as scanned.</td>
           </tr>
           <tr>
             <td><strong>Auto Wall-Square</strong></td>

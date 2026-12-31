@@ -117,7 +117,20 @@ public sealed class DiscoveredScan
         string? tf = candidates.FirstOrDefault(File.Exists);
         if (tf == null) return;
         res.TrjFile = tf;
-        foreach (string line in File.ReadLines(tf))
+        foreach (Vec3d first in ReadPositions(tf))
+        {
+            res.HasWalkStart = true;
+            res.WalkStartRawM = first;
+            break;
+        }
+    }
+
+    /// <summary>Every scanner position in trj.txt, in the cloud's coordinates; empty without that file.</summary>
+    public List<Vec3d> ReadWalkPath() => TrjFile == null ? [] : ReadPositions(TrjFile).ToList();
+
+    private static IEnumerable<Vec3d> ReadPositions(string trjFile)
+    {
+        foreach (string line in File.ReadLines(trjFile))
         {
             string s = line.Trim();
             if (s.Length == 0 || s[0] == '#') continue;
@@ -125,11 +138,10 @@ public sealed class DiscoveredScan
             if (parts.Length >= 4 &&
                 double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double tx) &&
                 double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double ty) &&
-                double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double tz))
+                double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double tz) &&
+                double.IsFinite(tx) && double.IsFinite(ty) && double.IsFinite(tz))
             {
-                res.HasWalkStart = true;
-                res.WalkStartRawM = new Vec3d(tx, ty, tz);
-                break;
+                yield return new Vec3d(tx, ty, tz);
             }
         }
     }

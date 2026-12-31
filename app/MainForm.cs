@@ -752,11 +752,14 @@ public sealed class MainForm : Form
             string normDesc = ar.HasNormals
                 ? " + Surface Normals"
                 : (_chkNormals.Checked ? " + Normals merged/computed on export" : " (normals disabled)");
+            string floorDesc = ar.FloorFound ? $"Floor Tilt: {ar.FloorTiltDeg:F2} deg" : "No clear floor: not leveled";
             _lblScanBadge.Text =
-                $"Source: {fileName}  |  {ar.PointCount:N0} pts ({rgbDesc}{normDesc})  |  Floor Tilt: {ar.FloorTiltDeg:F2} deg  |  Auto Wall Angle: {ar.AutoWallDeg:F2} deg";
+                $"Source: {fileName}  |  {ar.PointCount:N0} pts ({rgbDesc}{normDesc})  |  {floorDesc}  |  Auto Wall Angle: {ar.AutoWallDeg:F2} deg";
 
             RecomputeBoundsAndRedraw(resetCrop: !preserveTransformSettings);
-            _lblStatus.Text = $"Loaded {ar.PointCount:N0} points in {ar.ElapsedSec:F2} s. Ready to crop or convert.";
+            _lblStatus.Text = ar.FloorFound
+                ? $"Loaded {ar.PointCount:N0} points in {ar.ElapsedSec:F2} s. Ready to crop or convert."
+                : $"No clear floor ({ar.FloorNote}). The cloud keeps its own tilt and height.";
         }
         catch (Exception ex)
         {
@@ -881,7 +884,7 @@ public sealed class MainForm : Form
             $"Span X: {dxM * uScale,9:F1} {uSuf}  ({dxM * ScanMath.FeetPerMeter:F1} ft)\n" +
             $"Span Y: {dyM * uScale,9:F1} {uSuf}  ({dyM * ScanMath.FeetPerMeter:F1} ft)\n" +
             $"Span Z: {dzM * uScale,9:F1} {uSuf}  ({dzM * ScanMath.FeetPerMeter:F1} ft)\n" +
-            $"Z Band: {z0Out:F1} .. {z1Out:F1} {uSuf} (Floor = 0)";
+            $"Z Band: {z0Out:F1} .. {z1Out:F1} {uSuf}{(_analysis.FloorFound ? " (Floor = 0)" : "")}";
     }
 
     private uint ShadePointColor(byte pr, byte pg, byte pb, bool inside)
@@ -1170,7 +1173,7 @@ public sealed class MainForm : Form
             g.DrawLine(floorPen, _elevPlotRect.Left, yFloor, _elevPlotRect.Right, yFloor);
             using var fnt = new Font("Segoe UI Semibold", 8f);
             using var grBrush = new SolidBrush(_theme.AccentGreen);
-            g.DrawString("FLOOR Z = 0", fnt, grBrush, _elevPlotRect.Left + 6, yFloor - 15);
+            g.DrawString(_analysis.FloorFound ? "FLOOR Z = 0" : "Z = 0", fnt, grBrush, _elevPlotRect.Left + 6, yFloor - 15);
         }
 
         float yTop = ElevZToScreen(_cropMaxZ);
@@ -1440,7 +1443,7 @@ public sealed class MainForm : Form
                 $"Engine: {res.SdkDllDir}\n" +
                 $"Size: {mb:F1} MB\n" +
                 $"Points Exported: {res.ExportedPoints:N0} (Verified: {res.VerifiedPoints:N0})\n" +
-                $"Units Recorded: {res.FileUnits}{(res.FileUnits != res.RequestedUnits ? $" (standard .rcs meters; AutoCAD auto-scales into {res.RequestedUnits} drawings)" : "")} (Floor Z = 0, Origin: {res.OriginMode})\n" +
+                $"Units Recorded: {res.FileUnits}{(res.FileUnits != res.RequestedUnits ? $" (standard .rcs meters; AutoCAD auto-scales into {res.RequestedUnits} drawings)" : "")} ({(res.FloorLeveled ? "Floor Z = 0" : "not leveled")}, Origin: {res.OriginMode})\n" +
                 $"Attributes: RGB={(res.VerifiedHasRgb ? "Yes" : "No")}, Surface Normals={(res.VerifiedHasNormals ? $"Yes ({res.NormalsSource})" : "No")}\n" +
                 $"Elapsed: {res.ElapsedSec:F1} s",
                 "Ray2RCS - Export Complete",
